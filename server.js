@@ -1,20 +1,16 @@
-// TaskFlow backend: Node + Express + MongoDB (Mongoose)
-// Setup: npm init -y && npm i express mongoose cors
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 
 const app = express();
-app.use(cors());          // allow the React app to call this API
-app.use(express.json());  // read JSON from req.body
+app.use(cors());          
+app.use(express.json());  
 
-// 1. Connect to MongoDB
 mongoose
   .connect("mongodb://127.0.0.1:27017/taskflow")
   .then(() => console.log("MongoDB connected"))
   .catch((err) => console.log(err));
 
-// 2. Schema: what a task looks like
 const taskSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true },
@@ -26,15 +22,12 @@ const taskSchema = new mongoose.Schema(
 );
 const Task = mongoose.model("Task", taskSchema);
 
-// 3. REST API (CRUD)
-
-// READ all tasks, with optional ?search=...&status=...
 app.get("/api/tasks", async (req, res) => {
   try {
     const { search, status } = req.query;
     const filter = {};
-    if (search) filter.title = { $regex: search, $options: "i" }; // search by title
-    if (status) filter.status = status;                            // filter by status
+    if (search) filter.title = { $regex: search, $options: "i" }; 
+    if (status) filter.status = status;                           
     const tasks = await Task.find(filter).sort({ createdAt: -1 });
     res.json(tasks);
   } catch (err) {
@@ -42,7 +35,6 @@ app.get("/api/tasks", async (req, res) => {
   }
 });
 
-// CREATE a task
 app.post("/api/tasks", async (req, res) => {
   try {
     if (!req.body.title || !req.body.title.trim()) {
@@ -55,7 +47,6 @@ app.post("/api/tasks", async (req, res) => {
   }
 });
 
-// UPDATE a task
 app.put("/api/tasks/:id", async (req, res) => {
   try {
     const task = await Task.findByIdAndUpdate(req.params.id, req.body, {
@@ -69,7 +60,6 @@ app.put("/api/tasks/:id", async (req, res) => {
   }
 });
 
-// DELETE a task
 app.delete("/api/tasks/:id", async (req, res) => {
   try {
     const task = await Task.findByIdAndDelete(req.params.id);
