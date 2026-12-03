@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskFlow</title>
+</head>
+<body>
+<h1>TaskFlow</h1>
+
+<form id="form">
+  <input id="title" placeholder="Title"><br>
+  <input id="description" placeholder="Description"><br>
+  <select id="priority">
+    <option>Low</option>
+    <option selected>Medium</option>
+    <option>High</option>
+  </select>
+  <select id="status">
+    <option>Pending</option>
+    <option>In Progress</option>
+    <option>Completed</option>
+  </select><br>
+  <button type="submit" id="submitBtn">Add task</button>
+  <button type="button" id="cancelBtn" hidden>Cancel</button>
+  <p id="error"></p>
+</form>
+
+<hr>
+<input id="search" placeholder="Search by title">
+<select id="filter">
+  <option value="">All</option>
+  <option>Pending</option>
+  <option>In Progress</option>
+  <option>Completed</option>
+</select>
+<div id="list"></div>
+
+<script>
+// false = saves in the browser, true = uses your /api/tasks backend
+const USE_API = false;
+const API = "/api/tasks";
+const KEY = "tasks";
+
+const store = USE_API ? {
+  async list(search, status) {
+    const p = new URLSearchParams();
+    if (search) p.append("search", search);
+    if (status) p.append("status", status);
+    const res = await fetch(API + "?" + p);
+    return res.json();
+  },
+  async create(t) {
+    await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(t) });
+  },
+  async update(id, t) {
+    await fetch(API + "/" + id, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(t) });
+  },
+  async remove(id) {
+    await fetch(API + "/" + id, { method: "DELETE" });
+  }
+} : {
+  get() { return JSON.parse(localStorage.getItem(KEY) || "[]"); },
+  set(a) { localStorage.setItem(KEY, JSON.stringify(a)); },
+  async list(search, status) {
+    let a = this.get();
+    if (search) a = a.filter(t => t.title.toLowerCase().includes(search.toLowerCase()));
+    if (status) a = a.filter(t => t.status === status);
+    return a.reverse();
+  },
+  async create(t) {
+    const a = this.get();
+    t._id = Date.now().toString();
+    a.push(t);
+    this.set(a);
+  },
+  async update(id, t) {
+    this.set(this.get().map(x => x._id === id ? { ...x, ...t } : x));
+  },
+  async remove(id) {
+    this.set(this.get().filter(x => x._id !== id));
+  }
+};
+
+const $ = (id) => document.getElementById(id);
+let editingId = null;
+let tasks = [];
+
+async function load() {
+  tasks = await store.list($("search").value.trim(), $("filter").value);
+  $("list").innerHTML = tasks.length ? tasks.map(t => `
+    <div>
+      <h3>${t.title}</h3>
+      <p>${t.description || ""}</p>
+      <p>Priority: ${t.priority} | Status: ${t.status}</p>
+      <button onclick="editTask('${t._id}')">Edit</button>
+      <button onclick="deleteTask('${t._id}')">Delete</button>
+      <hr>
+    </div>`).join("") : "<p>No tasks yet.</p>";
+}
+
+function resetForm() {
+  editingId = null;
+  $("form").reset();
+  $("priority").value = "Medium";
+  $("submitBtn").textContent = "Add task";
+  $("cancelBtn").hidden = true;
+}
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const task = {
+    title: $("title").value.trim(),
+    description: $("description").value.trim(),
+    priority: $("priority").value,
+    status: $("status").value
+  };
+  if (!task.title) { $("error").textContent = "Title is required"; return; }
+  $("error").textContent = "";
+  if (editingId) await store.update(editingId, task);
+  else await store.create(task);
+  resetForm();
+  load();
+});
+
+$("cancelBtn").addEventListener("click", resetForm);
+
+function editTask(id) {
+  const t = tasks.find(x => x._id === id);
+  editingId = id;
+  $("title").value = t.title;
+  $("description").value = t.description || "";
+  $("priority").value = t.priority;
+  $("status").value = t.status;
+  $("submitBtn").textContent = "Update task";
+  $("cancelBtn").hidden = false;
+}
+
+async function deleteTask(id) {
+  await store.remove(id);
+  load();
+}
+
+$("search").addEventListener("input", load);
+$("filter").addEventListener("change", load);
+load();
+</script>
+</body>
+</html>
