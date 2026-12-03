@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskFlow</title>
+<style>
+  body { font-family: sans-serif; max-width: 600px; margin: 10px auto; padding: 10px; }
+  input, select, button { margin: 3px 0; padding: 6px; }
+  .task { border: 1px solid gray; padding: 8px; margin: 8px 0; }
+</style>
+</head>
+<body>
+<h1>TaskFlow</h1>
+
+<form id="form">
+  <input id="title" placeholder="Title"><br>
+  <input id="description" placeholder="Description"><br>
+  <select id="priority"><option>Low</option><option selected>Medium</option><option>High</option></select>
+  <select id="status"><option>Pending</option><option>In Progress</option><option>Completed</option></select><br>
+  <button id="btn">Add task</button>
+  <span id="error" style="color:red"></span>
+</form>
+
+<input id="search" placeholder="Search by title">
+<select id="filter"><option value="">All</option><option>Pending</option><option>In Progress</option><option>Completed</option></select>
+<div id="list"></div>
+
+<script>
+const API = "/api/tasks";
+const $ = (id) => document.getElementById(id);
+let editId = null, tasks = [];
+
+async function load() {
+  const p = new URLSearchParams({ search: $("search").value, status: $("filter").value });
+  tasks = await (await fetch(API + "?" + p)).json();
+  $("list").innerHTML = tasks.map(t => `
+    <div class="task">
+      <b>${t.title}</b><br>${t.description}<br>
+      ${t.priority} | ${t.status}<br>
+      <button onclick="edit('${t._id}')">Edit</button>
+      <button onclick="del('${t._id}')">Delete</button>
+    </div>`).join("");
+}
+
+$("form").onsubmit = async (e) => {
+  e.preventDefault();
+  if (!$("title").value.trim()) { $("error").textContent = "Title is required"; return; }
+  $("error").textContent = "";
+  await fetch(editId ? API + "/" + editId : API, {
+    method: editId ? "PUT" : "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: $("title").value, description: $("description").value,
+      priority: $("priority").value, status: $("status").value
+    })
+  });
+  editId = null; $("form").reset(); $("btn").textContent = "Add task"; load();
+};
+
+function edit(id) {
+  const t = tasks.find(x => x._id === id);
+  editId = id;
+  $("title").value = t.title; $("description").value = t.description;
+  $("priority").value = t.priority; $("status").value = t.status;
+  $("btn").textContent = "Update task";
+}
+
+async function del(id) { await fetch(API + "/" + id, { method: "DELETE" }); load(); }
+
+$("search").oninput = load;
+$("filter").onchange = load;
+load();
+</script>
+</body>
+</html>
