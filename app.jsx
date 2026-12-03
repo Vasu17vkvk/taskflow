@@ -1,19 +1,17 @@
-// TaskFlow frontend: React (Vite). Replace src/App.jsx with this file.
-// Setup: npm create vite@latest client -- --template react
-import { useState, useEffect } from "react";
 
+import { useState, useEffect } from "react";
 const API = "http://localhost:5000/api/tasks";
 const emptyForm = { title: "", description: "", priority: "Medium", status: "Pending" };
 
 export default function App() {
   const [tasks, setTasks] = useState([]);
   const [form, setForm] = useState(emptyForm);
-  const [editingId, setEditingId] = useState(null); // null = creating, id = editing
+  const [editingId, setEditingId] = useState(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [error, setError] = useState("");
 
-  // Load tasks (re-runs when search or filter changes)
+
   const loadTasks = async () => {
     try {
       const params = new URLSearchParams();
@@ -30,13 +28,12 @@ export default function App() {
     loadTasks();
   }, [search, statusFilter]);
 
-  // Update form state when typing
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  // Create or update
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.title.trim()) return setError("Title is required"); // validation
+    if (!form.title.trim()) return setError("Title is required"); 
     setError("");
     try {
       const res = await fetch(editingId ? `${API}/${editingId}` : API, {
@@ -53,13 +50,12 @@ export default function App() {
     }
   };
 
-  // Delete
+ 
   const handleDelete = async (id) => {
     await fetch(`${API}/${id}`, { method: "DELETE" });
     loadTasks();
   };
 
-  // Fill the form to edit
   const handleEdit = (task) => {
     setEditingId(task._id);
     setForm({
@@ -74,7 +70,7 @@ export default function App() {
     <div style={{ maxWidth: 600, margin: "20px auto", padding: 16, fontFamily: "sans-serif" }}>
       <h1>TaskFlow</h1>
 
-      {/* Add / Edit form */}
+    
       <form onSubmit={handleSubmit} style={{ display: "grid", gap: 8 }}>
         <input name="title" placeholder="Title" value={form.title} onChange={handleChange} />
         <input name="description" placeholder="Description" value={form.description} onChange={handleChange} />
@@ -92,7 +88,7 @@ export default function App() {
         {error && <p style={{ color: "red" }}>{error}</p>}
       </form>
 
-      {/* Search and filter */}
+      
       <div style={{ display: "flex", gap: 8, margin: "16px 0" }}>
         <input
           placeholder="Search by title"
@@ -107,7 +103,7 @@ export default function App() {
         </select>
       </div>
 
-      {/* Task list */}
+      
       {tasks.length === 0 && <p>No tasks yet.</p>}
       {tasks.map((task) => (
         <div key={task._id} style={{ border: "1px solid #ccc", padding: 10, marginBottom: 8 }}>
